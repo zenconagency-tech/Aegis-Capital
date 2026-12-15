@@ -1,3 +1,4 @@
+// @ts-nocheck - imported JS module has no TS declarations; Vitest runs this file directly.
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import {
   buildTransactionAlert,

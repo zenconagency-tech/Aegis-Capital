@@ -12,6 +12,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'node:crypto'
+import { notifyTransactionSettled, normalizeTransaction } from '../../server/transactionAlerts.mjs'
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json',
@@ -163,6 +164,40 @@ function requireBackend() {
   if (supabase) return null
   return json(503, { error: 'Backend not configured. Set SUPABASE_URL and SUPABASE_SERVICE_KEY.' })
 }
+
+const brandForEnv = () => ({
+  name: process.env.BRAND_NAME || 'Aegis Capital',
+  supportEmail: process.env.ALERT_SUPPORT_EMAIL || process.env.CONTACT_TO_EMAIL || 'support@aegiscapital.example',
+  appUrl: process.env.APP_BASE_URL || 'https://app.aegiscapital.example',
+})
+
+async function resolveAlertMember(email) {
+  if (!supabase || !email) return { email, name: '' }
+  const { data } = await supabase
+    .from('members')
+    .select('name, email')
+    .eq('email', email)
+    .maybeSingle()
+  return { email, name: data?.name ?? '' }
+}
+
+async function maybeNotifySettlement(transaction, { previousStatus = null, action = 'create' } = {}) {
+  if (!transaction) return
+  const email = transaction.memberEmail ?? transaction.member_email
+  const member = await resolveAlertMember(email)
+  const result = notifyTransactionSettled({
+    env: process.env,
+    waitUntil: undefined,
+    transaction: normalizeTransaction(transaction),
+    member,
+    brand: brandForEnv(),
+    previousStatus,
+    action,
+  })
+  // Netlify functions end after the response; await best-effort dispatch when not queued.
+  if (result && result.promise) await result.promise
+}
+
 
 async function readJson(request) {
   try {
@@ -583,11 +618,13 @@ async function handleMemberCryptoSend(body) {
     }
   }
 
+  const settledTransaction = sentTransaction ? transactionRow(sentTransaction) : null
+  if (settledTransaction) await maybeNotifySettlement(settledTransaction, { action: 'create' })
   return {
     response: json(200, {
       ok: true,
       investment: investmentRow(updated),
-      transaction: sentTransaction ? transactionRow(sentTransaction) : null,
+      transaction: settledTransaction,
       transfer: {
         symbol: holding.symbol,
         name: holding.name ?? '',
@@ -758,6 +795,8 @@ async function handleMemberCryptoTrade(body) {
     }
   }
 
+  const settledTransaction = transaction ? transactionRow(transaction) : null
+  if (settledTransaction) await maybeNotifySettlement(settledTransaction, { action: 'create' })
   return {
     response: json(200, {
       ok: true,
@@ -766,7 +805,7 @@ async function handleMemberCryptoTrade(body) {
       fee: cardFee,
       total,
       investment: investmentRow(updated),
-      transaction: transaction ? transactionRow(transaction) : null,
+      transaction: settledTransaction,
       card: fundingSource === 'card' && side === 'buy' ? { brand: cardBrand, last4: cardLast4 } : null,
     }),
   }
@@ -1051,13 +1090,15 @@ async function handleMemberCardApply(body) {
     transaction = inserted
   }
 
+  const settledTransaction = transaction ? transactionRow(transaction) : null
+  if (settledTransaction) await maybeNotifySettlement(settledTransaction, { action: 'create' })
   return {
     response: json(200, {
       ok: true,
       card: cardRow(card),
       fee,
       balance: roundUsd(Math.max(0, balance - fee)),
-      transaction: transaction ? transactionRow(transaction) : null,
+      transaction: settledTransaction,
     }),
   }
 }
@@ -1136,11 +1177,13 @@ async function handleMemberDeposit(body) {
     .maybeSingle()
   if (error) return { error: json(400, { error: error.message }) }
 
+  const settledTransaction = transaction ? transactionRow(transaction) : null
+  if (settledTransaction) await maybeNotifySettlement(settledTransaction, { action: 'create' })
   const balance = await handleMemberBalance(email)
   return {
     response: json(200, {
       ok: true,
-      transaction: transaction ? transactionRow(transaction) : null,
+      transaction: settledTransaction,
       balance: balance ?? 0,
     }),
   }
@@ -1326,10 +1369,13 @@ async function handleMemberPayment(body) {
 
   if (error) return { error: json(400, { error: error.message }) }
 
+  const settledTransaction = transaction ? transactionRow(transaction) : null
+  if (settledTransaction) await maybeNotifySettlement(settledTransaction, { action: 'create' })
+
   return {
     response: json(200, {
       ok: true,
-      transaction: transaction ? transactionRow(transaction) : null,
+      transaction: settledTransaction,
       balance: roundUsd(Math.max(0, balance - amountUsd)),
     }),
   }
@@ -1964,10 +2010,24 @@ export default async function handler(request) {
     }
     if (method === 'POST' && !id) {
       const result = await create('transactions', transactionPayload(body))
+      if (!result.error && result.response?.status === 200) {
+        const created = await result.response.clone().json().catch(() => null)
+        if (created && String(created.status ?? '').toLowerCase() === 'successful') {
+          await maybeNotifySettlement(created, { action: 'create' })
+        }
+      }
       return result.error ?? result.response
     }
     if (method === 'PUT' && id) {
+      const { data: before } = await supabase.from('transactions').select('status').eq('id', id).maybeSingle()
+      const previousStatus = before?.status ?? null
       const result = await update('transactions', id, transactionPayload(body))
+      if (!result.error && result.response?.status === 200) {
+        const updated = await result.response.clone().json().catch(() => null)
+        if (updated) {
+          await maybeNotifySettlement(updated, { previousStatus, action: 'status_transition' })
+        }
+      }
       return result.error ?? result.response
     }
     if (method === 'DELETE' && id) {

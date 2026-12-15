@@ -220,6 +220,9 @@ export function AdminMembers() {
             <Field label="Name">
               <input className="input-field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </Field>
+            <Field label="Phone (for SMS alerts)">
+              <input className="input-field" type="tel" value={form.phone ?? ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 (555) 000-0000" />
+            </Field>
             <label className="flex items-center gap-2 text-sm font-semibold text-brand-800">
               <input
                 type="checkbox"

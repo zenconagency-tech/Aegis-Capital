@@ -22,11 +22,16 @@ export function Register() {
     const data = new FormData(event.currentTarget)
     const name = String(data.get('name') ?? '').trim()
     const email = String(data.get('email') ?? '').trim()
+    const phone = String(data.get('phone') ?? '').trim()
     const password = String(data.get('password') ?? '')
     const accountType = String(data.get('accountType') ?? 'personal') as AccountType
 
     if (!name || !email || !password) {
       setError('Please complete all fields to continue.')
+      return
+    }
+    if (phone && !/^[+()\d\s.-]{7,40}$/.test(phone)) {
+      setError('Please enter a valid phone number.')
       return
     }
     if (password.length < 6) {
@@ -36,7 +41,7 @@ export function Register() {
 
     setSubmitting(true)
     setError(null)
-    const result = await registerMember({ name, email, password, accountType })
+    const result = await registerMember({ name, email, phone, password, accountType })
     setSubmitting(false)
     if (!result.ok) {
       setError(result.error ?? 'We could not create your account. Please try again.')
@@ -120,6 +125,19 @@ export function Register() {
                     required
                     autoComplete="email"
                     placeholder="you@example.com"
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="phone" className="block text-sm font-semibold">
+                    Phone number <span className="font-normal text-brand-500">(for SMS alerts)</span>
+                  </label>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="+1 (555) 000-0000"
                     className="input-field"
                   />
                 </div>

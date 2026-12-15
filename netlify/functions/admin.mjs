@@ -172,13 +172,13 @@ const brandForEnv = () => ({
 })
 
 async function resolveAlertMember(email) {
-  if (!supabase || !email) return { email, name: '' }
+  if (!supabase || !email) return { email, name: '', phone: '' }
   const { data } = await supabase
     .from('members')
-    .select('name, email')
+    .select('name, email, phone')
     .eq('email', email)
     .maybeSingle()
-  return { email, name: data?.name ?? '' }
+  return { email, name: data?.name ?? '', phone: data?.phone ?? '' }
 }
 
 async function maybeNotifySettlement(transaction, { previousStatus = null, action = 'create' } = {}) {
@@ -262,6 +262,7 @@ function memberRow(row) {
     id: row.id,
     email: row.email,
     name: row.name ?? '',
+    phone: row.phone ?? '',
     status: row.status ?? 'pending',
     suspended: Boolean(row.suspended),
     irsHold: Boolean(row.irs_hold),
@@ -1474,11 +1475,13 @@ async function handleRegister(body) {
 
   const name = String(body?.name ?? '').trim()
   const email = String(body?.email ?? '').trim().toLowerCase()
+  const phone = String(body?.phone ?? '').trim().slice(0, 40)
   const password = String(body?.password ?? '')
   const type = accountType(body?.accountType)
 
   if (name.length < 2) return { error: json(400, { error: 'Please enter your full name.' }) }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: json(400, { error: 'Please enter a valid email address.' }) }
+  if (phone && !/^[+()\d\s.-]{7,40}$/.test(phone)) return { error: json(400, { error: 'Please enter a valid phone number.' }) }
   if (password.length < 6) return { error: json(400, { error: 'Password must be at least 6 characters.' }) }
 
   const { data: existing } = await supabase.from('members').select('id').eq('email', email).maybeSingle()
@@ -1489,6 +1492,7 @@ async function handleRegister(body) {
   const { error } = await supabase.from('members').insert({
     email,
     name,
+    phone,
     status: 'pending',
     account_type: type,
     password_hash: `${salt}:${hash}`,

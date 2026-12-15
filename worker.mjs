@@ -305,6 +305,7 @@ const memberRow = (row) => ({
   id: row.id,
   email: row.email,
   name: row.name ?? '',
+  phone: row.phone ?? '',
   status: row.status ?? 'pending',
   suspended: Boolean(row.suspended),
   irsHold: Boolean(row.irs_hold),
@@ -1513,11 +1514,13 @@ async function handleRegister(supabase, body) {
 
   const name = String(body?.name ?? '').trim()
   const email = String(body?.email ?? '').trim().toLowerCase()
+  const phone = String(body?.phone ?? '').trim().slice(0, 40)
   const password = String(body?.password ?? '')
   const type = accountType(body?.accountType)
 
   if (name.length < 2) return json(400, { error: 'Please enter your full name.' })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: 'Please enter a valid email address.' })
+  if (phone && !/^[+()\d\s.-]{7,40}$/.test(phone)) return json(400, { error: 'Please enter a valid phone number.' })
   if (password.length < 6) return json(400, { error: 'Password must be at least 6 characters.' })
 
   const { data: existing } = await supabase.from('members').select('id').eq('email', email).maybeSingle()
@@ -1528,6 +1531,7 @@ async function handleRegister(supabase, body) {
   const { error } = await supabase.from('members').insert({
     email,
     name,
+    phone,
     status: 'pending',
     account_type: type,
     password_hash: `${salt}:${hash}`,
@@ -1675,6 +1679,7 @@ const memberPayload = (body) => {
   const payload = {}
   if (body?.email !== undefined) payload.email = String(body.email).trim().toLowerCase()
   if (body?.name !== undefined) payload.name = String(body.name).trim()
+  if (body?.phone !== undefined) payload.phone = String(body.phone).trim().slice(0, 40)
   if (body?.suspended !== undefined) payload.suspended = Boolean(body.suspended)
   if (body?.irsHold !== undefined) payload.irs_hold = Boolean(body.irsHold)
   const status = memberStatus(body)
@@ -1758,12 +1763,13 @@ const waitUntilOf = (ctx) => (typeof ctx?.waitUntil === 'function' ? ctx.waitUnt
 const resolveAlertMember = async (supabase, email) => {
   const { data } = await supabase
     .from('members')
-    .select('name, email')
+    .select('name, email, phone')
     .eq('email', email)
     .maybeSingle()
   return {
     email,
     name: data?.name ?? '',
+    phone: data?.phone ?? '',
   }
 }
 

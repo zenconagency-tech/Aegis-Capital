@@ -80,6 +80,7 @@ create table if not exists members (
   id uuid primary key default gen_random_uuid(),
   email text not null unique,
   name text not null default '',
+  phone text not null default '',
   status text not null default 'pending',
   suspended boolean not null default false,
   irs_hold boolean not null default false,
@@ -92,6 +93,8 @@ create table if not exists members (
 );
 
 create index if not exists idx_members_email on members (email);
+
+alter table members add column if not exists phone text not null default '';
 
 -- -----------------------------------------------------------------------------
 -- 6. investments — holdings belonging to a member, managed by the admin

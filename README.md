@@ -2,7 +2,7 @@
 
 A polished, fully interactive front-end for a community bank. Built with **React 19, TypeScript, Vite 8, Tailwind CSS 4, and react-router**.
 
-Live: https://aegis-capital.zencon-agency.workers.dev
+Live: https://aegiscapital.online
 
 ## What's included
 

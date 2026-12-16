@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aegis-capital.zencon-agency.workers.dev/sitemap.xml
+Sitemap: https://aegiscapital.online/sitemap.xml

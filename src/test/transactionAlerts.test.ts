@@ -30,7 +30,7 @@ describe('transaction settlement alerts', () => {
   })
 
   it('settlement triggers the alert (correct channels + recipient)', async () => {
-    const fetchMock = vi.fn(async (url: string) => {
+    const fetchMock = vi.fn(async (_url: string) => {
       return {
         ok: true,
         status: 200,

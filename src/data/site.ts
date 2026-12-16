@@ -451,14 +451,14 @@ export const faqs: FaqItem[] = [
   {
     question: 'How do I reach a person?',
     answer:
-      'Call +1 (800) HERITAGE during branch hours or send a secure message any time. Support responds to messages within one business day.',
+      'Call +1 (800) AEGIS during branch hours or send a secure message any time. Support responds to messages within one business day.',
   },
 ]
 
 export const contactInfo = {
-  phone: '+1 (800) HERITAGE',
-  phoneHref: 'tel:+180043744823',
-  email: 'hello@aegiscapital.example',
+  phone: '+1 (800) AEGIS',
+  phoneHref: 'tel:+18002344747',
+  email: 'support@aegiscapital.online',
   address: '1401 Walnut Street, Suite 400, Boulder, CO 80302',
   hours: 'Mon–Fri, 9:00 AM–5:00 PM MT',
   routing: 'Provided securely at account opening',

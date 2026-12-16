@@ -306,6 +306,11 @@ const memberRow = (row) => ({
   email: row.email,
   name: row.name ?? '',
   phone: row.phone ?? '',
+  address: row.address ?? '',
+  idDocumentName: row.id_document_name ?? '',
+  idDocumentData: row.id_document_data ?? '',
+  proofOfAddressName: row.proof_of_address_name ?? '',
+  proofOfAddressData: row.proof_of_address_data ?? '',
   status: row.status ?? 'pending',
   suspended: Boolean(row.suspended),
   irsHold: Boolean(row.irs_hold),
@@ -1515,12 +1520,21 @@ async function handleRegister(supabase, body) {
   const name = String(body?.name ?? '').trim()
   const email = String(body?.email ?? '').trim().toLowerCase()
   const phone = String(body?.phone ?? '').trim().slice(0, 40)
+  const address = String(body?.address ?? '').trim().slice(0, 240)
+  const idDocumentName = String(body?.idDocumentName ?? '').trim().slice(0, 120)
+  const idDocumentData = String(body?.idDocumentData ?? '').trim()
+  const proofOfAddressName = String(body?.proofOfAddressName ?? '').trim().slice(0, 120)
+  const proofOfAddressData = String(body?.proofOfAddressData ?? '').trim()
   const password = String(body?.password ?? '')
   const type = accountType(body?.accountType)
 
   if (name.length < 2) return json(400, { error: 'Please enter your full name.' })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(400, { error: 'Please enter a valid email address.' })
   if (phone && !/^[+()\d\s.-]{7,40}$/.test(phone)) return json(400, { error: 'Please enter a valid phone number.' })
+  if (address.length < 8) return json(400, { error: 'Please enter your residential address.' })
+  if (!idDocumentData.startsWith('data:') || !idDocumentName) return json(400, { error: 'Please upload a valid ID card.' })
+  if (!proofOfAddressData.startsWith('data:') || !proofOfAddressName) return json(400, { error: 'Please upload proof of address (utility/phone bill).' })
+  if (idDocumentData.length > 2_800_000 || proofOfAddressData.length > 2_800_000) return json(400, { error: 'Uploaded files are too large. Please use files under 2MB.' })
   if (password.length < 6) return json(400, { error: 'Password must be at least 6 characters.' })
 
   const { data: existing } = await supabase.from('members').select('id').eq('email', email).maybeSingle()
@@ -1532,6 +1546,11 @@ async function handleRegister(supabase, body) {
     email,
     name,
     phone,
+    address,
+    id_document_name: idDocumentName,
+    id_document_data: idDocumentData,
+    proof_of_address_name: proofOfAddressName,
+    proof_of_address_data: proofOfAddressData,
     status: 'pending',
     account_type: type,
     password_hash: `${salt}:${hash}`,

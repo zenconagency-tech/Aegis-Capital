@@ -223,6 +223,31 @@ export function AdminMembers() {
             <Field label="Phone (for SMS alerts)">
               <input className="input-field" type="tel" value={form.phone ?? ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+1 (555) 000-0000" />
             </Field>
+            <Field label="Address">
+              <textarea className="input-field min-h-20 resize-y" value={form.address ?? ''} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+            </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-brand-100 bg-brand-50/40 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-500">ID card</p>
+                {form.idDocumentData ? (
+                  <a className="mt-2 inline-block text-sm font-semibold text-brand-800 underline" href={form.idDocumentData} target="_blank" rel="noreferrer">
+                    {form.idDocumentName || 'View uploaded ID'}
+                  </a>
+                ) : (
+                  <p className="mt-2 text-sm text-brand-600">No ID uploaded.</p>
+                )}
+              </div>
+              <div className="rounded-2xl border border-brand-100 bg-brand-50/40 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-500">Proof of address</p>
+                {form.proofOfAddressData ? (
+                  <a className="mt-2 inline-block text-sm font-semibold text-brand-800 underline" href={form.proofOfAddressData} target="_blank" rel="noreferrer">
+                    {form.proofOfAddressName || 'View proof of address'}
+                  </a>
+                ) : (
+                  <p className="mt-2 text-sm text-brand-600">No proof uploaded.</p>
+                )}
+              </div>
+            </div>
             <label className="flex items-center gap-2 text-sm font-semibold text-brand-800">
               <input
                 type="checkbox"

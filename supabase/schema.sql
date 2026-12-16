@@ -11,9 +11,9 @@
 -- -----------------------------------------------------------------------------
 create table if not exists site_content (
   id integer primary key default 1 check (id = 1),
-  phone text not null default '+1 (800) HERITAGE',
-  phone_href text not null default 'tel:+180043744823',
-  email text not null default 'hello@aegiscapital.example',
+  phone text not null default '+1 (800) AEGIS',
+  phone_href text not null default 'tel:+18002344747',
+  email text not null default 'support@aegiscapital.online',
   address text not null default '1401 Walnut Street, Suite 400, Boulder, CO 80302',
   hours text not null default 'Mon–Fri, 9:00 AM–5:00 PM MT',
   routing text not null default 'Provided securely at account opening',
@@ -81,6 +81,11 @@ create table if not exists members (
   email text not null unique,
   name text not null default '',
   phone text not null default '',
+  address text not null default '',
+  id_document_name text not null default '',
+  id_document_data text not null default '',
+  proof_of_address_name text not null default '',
+  proof_of_address_data text not null default '',
   status text not null default 'pending',
   suspended boolean not null default false,
   irs_hold boolean not null default false,
@@ -95,6 +100,12 @@ create table if not exists members (
 create index if not exists idx_members_email on members (email);
 
 alter table members add column if not exists phone text not null default '';
+
+alter table members add column if not exists address text not null default '';
+alter table members add column if not exists id_document_name text not null default '';
+alter table members add column if not exists id_document_data text not null default '';
+alter table members add column if not exists proof_of_address_name text not null default '';
+alter table members add column if not exists proof_of_address_data text not null default '';
 
 -- -----------------------------------------------------------------------------
 -- 6. investments — holdings belonging to a member, managed by the admin
